@@ -23,7 +23,11 @@ public class LoginController {
             vista.mostrarMensaje("Bienvenido " + u.getNombreUsuario());
             vista.abrirMainFrame(u);   // ← pasamos el objeto Usuario
         } else {
-            vista.mostrarMensaje("Usuario o contraseña incorrectos");
+            if (dao.getUltimoError() != null) {
+                vista.mostrarMensaje("Error de conexión con la base de datos:\n" + dao.getUltimoError());
+            } else {
+                vista.mostrarMensaje("Usuario o contraseña incorrectos");
+            }
         }
     }
 }

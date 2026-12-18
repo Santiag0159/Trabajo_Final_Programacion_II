@@ -8,6 +8,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Date;
 import java.util.List;
 
 public class ReservaFrame extends JFrame {
@@ -64,6 +65,7 @@ public class ReservaFrame extends JFrame {
         add(new JLabel("Fecha salida:"), gbc);
         dcSalida = new JDateChooser();
         dcSalida.setPreferredSize(new Dimension(150,25));
+        dcSalida.setMinSelectableDate(Date.from(LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant()));
         gbc.gridx = 1;
         add(dcSalida, gbc);
         y++;
@@ -112,6 +114,10 @@ public class ReservaFrame extends JFrame {
         }
         LocalDate ingreso = dcIngreso.getDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
         LocalDate salida = dcSalida.getDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+        if (salida.isBefore(LocalDate.now())) {
+            JOptionPane.showMessageDialog(this, "La fecha de salida no puede ser anterior a hoy");
+            return;
+        }
         if (salida.isBefore(ingreso) || salida.equals(ingreso)) {
             JOptionPane.showMessageDialog(this, "Fecha de salida debe ser posterior a ingreso");
             return;
@@ -143,6 +149,12 @@ public class ReservaFrame extends JFrame {
             Habitacion hab = habitacionesDisponibles.get(idx);
             LocalDate ingreso = dcIngreso.getDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
             LocalDate salida = dcSalida.getDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+            if (salida.isBefore(LocalDate.now())) {
+                throw new Exception("La fecha de salida no puede ser anterior a hoy");
+            }
+            if (!salida.isAfter(ingreso)) {
+                throw new Exception("Fecha de salida debe ser posterior a ingreso");
+            }
             Reserva reserva = new Reserva();
             reserva.setCliente(cliente);
             reserva.setHabitacion(hab);

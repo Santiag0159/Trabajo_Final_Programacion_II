@@ -131,7 +131,10 @@ public class ReservaDAO {
 
 
     public long contarHabitacionesOcupadas() {
-    String sql = "SELECT COUNT(DISTINCT id_habitacion) FROM reservas WHERE estado = 'activa'";
+    String sql = "SELECT COUNT(DISTINCT id_habitacion) FROM reservas "
+               + "WHERE estado = 'activa' "
+               + "AND fecha_ingreso <= CURDATE() "
+               + "AND fecha_salida >= CURDATE()";
     try (Connection conn = ConexionDB.conectar();
          PreparedStatement ps = conn.prepareStatement(sql)) {
         ResultSet rs = ps.executeQuery();

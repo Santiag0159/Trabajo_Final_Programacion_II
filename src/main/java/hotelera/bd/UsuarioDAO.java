@@ -4,8 +4,10 @@ import hotelera.modelos.Usuario;
 import java.sql.*;
 
 public class UsuarioDAO {
+    private String ultimoError;
     
     public Usuario validarLogin(String nombreUsuario, String contrasena) {
+        ultimoError = null;
         String sql = "SELECT * FROM usuarios WHERE nombre_usuario = ? AND contrasena = ?";
         try (Connection conn = ConexionDB.conectar();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -21,9 +23,14 @@ public class UsuarioDAO {
                 return u;
             }
         } catch (SQLException e) {
+            ultimoError = e.getMessage();
             e.printStackTrace();
         }
         return null;
+    }
+
+    public String getUltimoError() {
+        return ultimoError;
     }
     
     public boolean crearUsuario(Usuario usuario) {
