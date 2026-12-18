@@ -1,274 +1,464 @@
 package hotelera.vistas;
 
+import hotelera.bd.HabitacionDAO;
+import hotelera.bd.ReservaDAO;
+import hotelera.modelos.Reserva;
+import hotelera.modelos.Usuario;
+
 import javax.swing.*;
+import javax.swing.border.CompoundBorder;
+import javax.swing.border.EmptyBorder;
+import javax.swing.border.LineBorder;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
 import java.awt.*;
-import hotelera.bd.*;
-import hotelera.modelos.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.util.ArrayList;
 import java.util.List;
 
 public class MainFrame extends JFrame {
     private CardLayout cardLayout;
     private JPanel panelContenido;
     private InicioPanel panelInicio;
-    private Usuario usuarioActual;  // usuario logueado
+    private Usuario usuarioActual;
     private SearchReservaPanel panelBusqueda;
     private HabitacionesPanel panelHabitaciones;
+    private ReportesPanel panelReportes;
+    private final List<JButton> botonesNav = new ArrayList<>();
 
     public MainFrame(Usuario usuario) {
         this.usuarioActual = usuario;
-        setTitle("Hotelera - Sistema de Gestión");
-        setSize(1200, 700);
+        setTitle("Hotelera - Sistema de Gestion");
+        setSize(1260, 740);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
-        setMinimumSize(new Dimension(900, 600));
+        setMinimumSize(new Dimension(960, 620));
         initUI();
     }
-    
+
     private void initUI() {
+        Color fondo = EstilosApp.color("bg.fondo", "#F6F4EF");
         JPanel mainPanel = new JPanel(new BorderLayout());
-        
-        // Barra lateral
-        JPanel sidebar = crearSidebar();
-        mainPanel.add(sidebar, BorderLayout.WEST);
-        
-        // Panel contenido con CardLayout
+        mainPanel.setBackground(fondo);
+
+        mainPanel.add(crearSidebar(), BorderLayout.WEST);
+
         cardLayout = new CardLayout();
         panelContenido = new JPanel(cardLayout);
-        panelContenido.setBackground(new Color(245, 245, 245));
-        
-        // Agregar paneles
+        panelContenido.setBackground(fondo);
+
         panelInicio = new InicioPanel();
         panelContenido.add(panelInicio, "inicio");
         panelContenido.add(new ReservaPanel(), "reservas");
         panelBusqueda = new SearchReservaPanel();
         panelContenido.add(panelBusqueda, "busqueda");
-        
-        // Solo si es administrador, agregar Reportes
-        if (usuarioActual != null && "administrador".equals(usuarioActual.getRol())) {
-            panelContenido.add(new ReportesPanel(), "reportes");
+
+        if (usuarioActual != null && "administrador".equalsIgnoreCase(usuarioActual.getRol())) {
+            String operador = usuarioActual.getNombreUsuario();
+            panelReportes = new ReportesPanel(operador);
+            panelContenido.add(panelReportes, "reportes");
         }
-        
+
         panelHabitaciones = new HabitacionesPanel();
         panelContenido.add(panelHabitaciones, "habitaciones");
-        // Paneles placeholder (se pueden implementar después)
-        
-        
+
         mainPanel.add(panelContenido, BorderLayout.CENTER);
         add(mainPanel);
-        
-        // Mostrar inicio por defecto
-        cardLayout.show(panelContenido, "inicio");
+
+        mostrarVista("inicio");
     }
-    
+
+    private void mostrarVista(String cardName) {
+        Color sidebarBg = EstilosApp.color("sidebar.bg", "#11161D");
+        Color activoBg = EstilosApp.color("sidebar.activo", "#2E3640");
+        Color oro = EstilosApp.color("oro", "#B8965A");
+        Color oroClaro = EstilosApp.color("oro.claro", "#D6BE8E");
+
+        cardLayout.show(panelContenido, cardName);
+
+        for (JButton btn : botonesNav) {
+            boolean activo = cardName.equals(btn.getClientProperty("cardName"));
+            btn.setBackground(activo ? activoBg : sidebarBg);
+            btn.setForeground(activo ? oroClaro : new Color(226, 229, 233));
+            btn.setBorder(activo
+                ? new CompoundBorder(
+                    BorderFactory.createMatteBorder(0, 3, 0, 0, oro),
+                    new EmptyBorder(10, 15, 10, 14))
+                : new EmptyBorder(10, 18, 10, 14));
+        }
+
+        if ("inicio".equals(cardName)) {
+            panelInicio.actualizarTabla();
+        } else if ("busqueda".equals(cardName)) {
+            panelBusqueda.realizarBusqueda();
+        } else if ("habitaciones".equals(cardName)) {
+            panelHabitaciones.cargarHabitaciones();
+        } else if ("reportes".equals(cardName) && panelReportes != null) {
+            panelReportes.refrescarResumen();
+        }
+    }
+
     private JPanel crearSidebar() {
+        Color sidebarBg = EstilosApp.color("sidebar.bg", "#11161D");
+        Color oro = EstilosApp.color("oro", "#B8965A");
+        Color oroClaro = EstilosApp.color("oro.claro", "#D6BE8E");
+
         JPanel sidebar = new JPanel();
         sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
-        sidebar.setBackground(new Color(44, 62, 80));
-        sidebar.setPreferredSize(new Dimension(250, getHeight()));
-        sidebar.setBorder(BorderFactory.createEmptyBorder(20, 10, 20, 10));
-        
+        sidebar.setBackground(sidebarBg);
+        sidebar.setPreferredSize(new Dimension(255, getHeight()));
+        sidebar.setBorder(new CompoundBorder(
+            BorderFactory.createMatteBorder(0, 0, 0, 1, new Color(36, 44, 56)),
+            new EmptyBorder(28, 16, 24, 16)));
+
+        JLabel lblKicker = new JLabel("GRAND COLLECTION");
+        lblKicker.setFont(new Font("Segoe UI", Font.BOLD, 10));
+        lblKicker.setForeground(oro);
+        lblKicker.setAlignmentX(Component.CENTER_ALIGNMENT);
+        sidebar.add(lblKicker);
+        sidebar.add(Box.createRigidArea(new Dimension(0, 4)));
+
         JLabel lblTitulo = new JLabel("HOTELERA");
-        lblTitulo.setFont(new Font("Arial", Font.BOLD, 20));
+        lblTitulo.setFont(new Font("Georgia", Font.BOLD, 22));
         lblTitulo.setForeground(Color.WHITE);
         lblTitulo.setAlignmentX(Component.CENTER_ALIGNMENT);
         sidebar.add(lblTitulo);
-        sidebar.add(Box.createRigidArea(new Dimension(0, 30)));
-        
-        // Opciones del menú: Inicio, Reservas, Reportes (si admin), Búsqueda, Habitaciones
+
+        JSeparator sep = new JSeparator();
+        sep.setMaximumSize(new Dimension(180, 1));
+        sep.setForeground(new Color(55, 65, 78));
+        sidebar.add(Box.createRigidArea(new Dimension(0, 18)));
+        sidebar.add(sep);
+        sidebar.add(Box.createRigidArea(new Dimension(0, 20)));
+
         String[] opciones;
         String[] cardNames;
-        if (usuarioActual != null && "administrador".equals(usuarioActual.getRol())) {
-            opciones = new String[]{"Inicio", "Reservas", "Reportes", "Búsqueda", "Habitaciones"};
+        if (usuarioActual != null && "administrador".equalsIgnoreCase(usuarioActual.getRol())) {
+            opciones = new String[]{"Inicio", "Reservas", "Reportes", "Busqueda", "Habitaciones"};
             cardNames = new String[]{"inicio", "reservas", "reportes", "busqueda", "habitaciones"};
         } else {
-            opciones = new String[]{"Inicio", "Reservas", "Búsqueda", "Habitaciones"};
+            opciones = new String[]{"Inicio", "Reservas", "Busqueda", "Habitaciones"};
             cardNames = new String[]{"inicio", "reservas", "busqueda", "habitaciones"};
         }
-        
+
+        botonesNav.clear();
         for (int i = 0; i < opciones.length; i++) {
-            JButton btn = crearBotonSidebar(opciones[i]);
+            JButton btn = crearBotonSidebar(opciones[i], cardNames[i]);
             final String cardName = cardNames[i];
-            
-        btn.addActionListener(e -> {
-                cardLayout.show(panelContenido, cardName);
-                
-                // MAGIA EXPANDIDA: Obligamos a recargar la base de datos según qué pestaña se tocó
-                if ("inicio".equals(cardName)) {
-                    panelInicio.actualizarTabla(); 
-                } else if ("busqueda".equals(cardName)) {
-                    panelBusqueda.realizarBusqueda(); // Mantiene los filtros pero trae datos frescos
-                } else if ("habitaciones".equals(cardName)) {
-                    panelHabitaciones.cargarHabitaciones(); // Pinta las habitaciones de nuevo
-                }
-            });
-            
+            btn.addActionListener(e -> mostrarVista(cardName));
+            botonesNav.add(btn);
             sidebar.add(btn);
-            sidebar.add(Box.createRigidArea(new Dimension(0, 10)));
+            sidebar.add(Box.createRigidArea(new Dimension(0, 6)));
         }
-        
+
         sidebar.add(Box.createVerticalGlue());
-        
-        // Mostrar nombre de usuario
-        JLabel lblUser = new JLabel("👤 " + usuarioActual.getNombreUsuario());
-        lblUser.setForeground(Color.LIGHT_GRAY);
-        lblUser.setFont(new Font("Arial", Font.PLAIN, 12));
+
+        String nombreUser = (usuarioActual != null && usuarioActual.getNombreUsuario() != null)
+            ? usuarioActual.getNombreUsuario()
+            : "invitado";
+        JLabel lblUser = new JLabel("USUARIO  |  " + nombreUser.toUpperCase());
+        lblUser.setForeground(new Color(156, 163, 175));
+        lblUser.setFont(EstilosApp.fuente("fuente.ui", "Segoe UI,PLAIN,11"));
         lblUser.setAlignmentX(Component.CENTER_ALIGNMENT);
         sidebar.add(lblUser);
-        sidebar.add(Box.createRigidArea(new Dimension(0, 10)));
-        
-        JButton btnLogout = crearBotonSidebar("Cerrar sesión");
+        sidebar.add(Box.createRigidArea(new Dimension(0, 12)));
+
+        JButton btnLogout = new JButton("Cerrar sesion");
+        btnLogout.setAlignmentX(Component.CENTER_ALIGNMENT);
+        btnLogout.setMaximumSize(new Dimension(215, 38));
+        btnLogout.setBackground(sidebarBg);
+        btnLogout.setForeground(oroClaro);
+        btnLogout.setFocusPainted(false);
+        btnLogout.setFont(EstilosApp.fuente("fuente.ui", "Segoe UI,PLAIN,13"));
+        btnLogout.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnLogout.setBorder(new CompoundBorder(
+            new LineBorder(new Color(92, 81, 61), 1),
+            new EmptyBorder(8, 14, 8, 14)));
         btnLogout.addActionListener(e -> {
             new LoginFrame().setVisible(true);
             dispose();
         });
         sidebar.add(btnLogout);
-        
+
         return sidebar;
     }
-    
-    private JButton crearBotonSidebar(String texto) {
+
+    private JButton crearBotonSidebar(String texto, String cardName) {
+        Color sidebarBg = EstilosApp.color("sidebar.bg", "#11161D");
+        Color hoverBg = EstilosApp.color("sidebar.hover", "#212A36");
+        Color activoBg = EstilosApp.color("sidebar.activo", "#2E3640");
+
         JButton btn = new JButton(texto);
+        btn.putClientProperty("cardName", cardName);
         btn.setAlignmentX(Component.CENTER_ALIGNMENT);
-        btn.setMaximumSize(new Dimension(200, 40));
-        btn.setBackground(new Color(52, 73, 94));
-        btn.setForeground(Color.WHITE);
+        btn.setMaximumSize(new Dimension(215, 42));
+        btn.setHorizontalAlignment(SwingConstants.LEFT);
+        btn.setBackground(sidebarBg);
+        btn.setForeground(new Color(226, 229, 233));
         btn.setFocusPainted(false);
-        btn.setBorderPainted(false);
-        btn.setFont(new Font("Arial", Font.PLAIN, 14));
+        btn.setContentAreaFilled(true);
+        btn.setFont(EstilosApp.fuente("fuente.ui", "Segoe UI,PLAIN,13"));
         btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btn.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseEntered(java.awt.event.MouseEvent evt) {
-                btn.setBackground(new Color(41, 128, 185));
+        btn.setBorder(new EmptyBorder(10, 18, 10, 14));
+
+        btn.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent evt) {
+                if (!cardName.equals(getCardActivo())) {
+                    btn.setBackground(hoverBg);
+                }
             }
-            public void mouseExited(java.awt.event.MouseEvent evt) {
-                btn.setBackground(new Color(52, 73, 94));
+
+            @Override
+            public void mouseExited(MouseEvent evt) {
+                boolean activo = cardName.equals(getCardActivo());
+                btn.setBackground(activo ? activoBg : sidebarBg);
             }
         });
         return btn;
     }
-    
+
+    private String getCardActivo() {
+        Color activoBg = EstilosApp.color("sidebar.activo", "#2E3640");
+        for (JButton b : botonesNav) {
+            if (activoBg.equals(b.getBackground())) {
+                return (String) b.getClientProperty("cardName");
+            }
+        }
+        return "inicio";
+    }
+
+    private JButton crearBotonPrimario(String texto) {
+        JButton btn = new JButton(texto);
+        btn.setBackground(EstilosApp.color("sidebar.bg", "#11161D"));
+        btn.setForeground(Color.WHITE);
+        btn.setFont(EstilosApp.fuente("fuente.ui.bold", "Segoe UI,BOLD,13"));
+        btn.setFocusPainted(false);
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btn.setBorder(new CompoundBorder(
+            new LineBorder(EstilosApp.color("oro", "#B8965A"), 1),
+            new EmptyBorder(10, 20, 10, 20)));
+        return btn;
+    }
+
+    private JButton crearBotonSecundario(String texto) {
+        JButton btn = new JButton(texto);
+        btn.setBackground(EstilosApp.color("bg.superficie", "#FFFFFF"));
+        btn.setForeground(EstilosApp.color("texto.principal", "#181C22"));
+        btn.setFont(EstilosApp.fuente("fuente.ui.bold", "Segoe UI,BOLD,13"));
+        btn.setFocusPainted(false);
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btn.setBorder(new CompoundBorder(
+            new LineBorder(EstilosApp.color("borde", "#E0DBD1"), 1),
+            new EmptyBorder(10, 18, 10, 18)));
+        return btn;
+    }
+
+    private void estilizarTabla(JTable tabla) {
+        Color superficie = EstilosApp.color("bg.superficie", "#FFFFFF");
+        Color fondo = EstilosApp.color("bg.fondo", "#F6F4EF");
+        Color borde = EstilosApp.color("borde", "#E0DBD1");
+        Color texto = EstilosApp.color("texto.principal", "#181C22");
+        Color sec = EstilosApp.color("texto.secundario", "#6B7280");
+
+        tabla.setBackground(superficie);
+        tabla.setForeground(texto);
+        tabla.setFont(EstilosApp.fuente("fuente.ui", "Segoe UI,PLAIN,13"));
+        tabla.setRowHeight(36);
+        tabla.setShowVerticalLines(false);
+        tabla.setGridColor(new Color(238, 235, 229));
+        tabla.setSelectionBackground(EstilosApp.color("bg.resumen", "#F3EDE2"));
+        tabla.setSelectionForeground(texto);
+        tabla.setFillsViewportHeight(true);
+
+        JTableHeader header = tabla.getTableHeader();
+        header.setBackground(fondo);
+        header.setForeground(sec);
+        header.setFont(EstilosApp.fuente("fuente.ui.bold", "Segoe UI,BOLD,11"));
+        header.setPreferredSize(new Dimension(header.getWidth(), 38));
+        header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, borde));
+
+        DefaultTableCellRenderer renderer = new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable tbl, Object val,
+                    boolean isSelected, boolean hasFocus, int row, int col) {
+                Component c = super.getTableCellRendererComponent(tbl, val, isSelected, hasFocus, row, col);
+                if (!isSelected) {
+                    c.setBackground(row % 2 == 0 ? superficie : new Color(251, 250, 247));
+                    c.setForeground(texto);
+                }
+                setBorder(new EmptyBorder(0, 10, 0, 10));
+                return c;
+            }
+        };
+        tabla.setDefaultRenderer(Object.class, renderer);
+    }
+
     // ==================== PANELES ====================
-    
+
     class InicioPanel extends JPanel {
         private JTable tablaInicio;
-        // 1. Variables para poder modificar los números después
         private JLabel lblActivas;
         private JLabel lblOcupadas;
         private JLabel lblDisponibles;
 
         public InicioPanel() {
-            setLayout(new GridBagLayout());
-            setBackground(new Color(245, 245, 245));
+            Color fondo = EstilosApp.color("bg.fondo", "#F6F4EF");
+            Color superficie = EstilosApp.color("bg.superficie", "#FFFFFF");
+            Color borde = EstilosApp.color("borde", "#E0DBD1");
+            Color texto = EstilosApp.color("texto.principal", "#181C22");
+            Color sec = EstilosApp.color("texto.secundario", "#6B7280");
 
-            // Inicializamos los textos en "0"
+            setLayout(new BorderLayout(0, 20));
+            setBackground(fondo);
+            setBorder(new EmptyBorder(28, 32, 28, 32));
+
+            JPanel header = new JPanel(new BorderLayout());
+            header.setBackground(fondo);
+            JLabel titulo = new JLabel("Panel Ejecutivo");
+            titulo.setFont(EstilosApp.fuente("fuente.titulo", "Georgia,BOLD,24"));
+            titulo.setForeground(texto);
+            JLabel sub = new JLabel("Resumen de ocupacion y proximas reservas");
+            sub.setFont(EstilosApp.fuente("fuente.subtitulo", "Georgia,PLAIN,13"));
+            sub.setForeground(sec);
+            JPanel titles = new JPanel();
+            titles.setLayout(new BoxLayout(titles, BoxLayout.Y_AXIS));
+            titles.setBackground(fondo);
+            titles.add(titulo);
+            titles.add(Box.createRigidArea(new Dimension(0, 3)));
+            titles.add(sub);
+            header.add(titles, BorderLayout.WEST);
+            add(header, BorderLayout.NORTH);
+
+            JPanel centro = new JPanel(new BorderLayout(0, 20));
+            centro.setBackground(fondo);
+
             lblActivas = crearLabelNumero();
             lblOcupadas = crearLabelNumero();
             lblDisponibles = crearLabelNumero();
 
-            GridBagConstraints gbc = new GridBagConstraints();
-            gbc.insets = new Insets(15,15,15,15);
-            gbc.gridx = 0; gbc.gridy = 0;
-            gbc.anchor = GridBagConstraints.NORTHWEST;
+            JPanel kpis = new JPanel(new GridLayout(1, 3, 18, 0));
+            kpis.setBackground(fondo);
+            kpis.add(crearTarjeta("RESERVAS ACTIVAS", lblActivas, EstilosApp.color("oro", "#B8965A")));
+            kpis.add(crearTarjeta("HABITACIONES OCUPADAS", lblOcupadas, EstilosApp.color("estado.ocupada", "#9E3434")));
+            kpis.add(crearTarjeta("HABITACIONES DISPONIBLES", lblDisponibles, EstilosApp.color("estado.disponible", "#227858")));
+            centro.add(kpis, BorderLayout.NORTH);
 
-            // Creamos las tarjetas pasándoles nuestras variables
-            add(crearTarjeta("Reservas activas", lblActivas, new Color(52, 152, 219)), gbc);
-            gbc.gridx = 1;
-            add(crearTarjeta("Habitaciones ocupadas", lblOcupadas, new Color(46, 204, 113)), gbc);
-            gbc.gridx = 2;
-            add(crearTarjeta("Habitaciones disponibles", lblDisponibles, new Color(241, 176, 26)), gbc);
+            JPanel tablaCard = EstilosApp.crearCard(superficie, borde, null, 18, 20);
+            tablaCard.setLayout(new BorderLayout(0, 12));
 
-            gbc.gridx = 0; gbc.gridy = 1;
-            gbc.gridwidth = 3;
-            gbc.fill = GridBagConstraints.BOTH;
-            gbc.weightx = 1;
-            gbc.weighty = 1;
-            add(crearTablaProximasReservas(), gbc);
+            JLabel lblTabla = new JLabel("Proximas reservas");
+            lblTabla.setFont(EstilosApp.fuente("fuente.seccion", "Georgia,BOLD,16"));
+            lblTabla.setForeground(texto);
+            tablaCard.add(lblTabla, BorderLayout.NORTH);
+            tablaCard.add(crearTablaProximasReservas(), BorderLayout.CENTER);
 
-            JPanel panelBotones = new JPanel();
-            JButton btnEditar = new JButton("Editar Reserva");
-            JButton btnCancelar = new JButton("Cancelar Reserva");
+            JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+            panelBotones.setBackground(superficie);
+            JButton btnEditar = crearBotonSecundario("Editar Reserva");
+            JButton btnCancelar = crearBotonPrimario("Cancelar Reserva");
             panelBotones.add(btnEditar);
             panelBotones.add(btnCancelar);
+            tablaCard.add(panelBotones, BorderLayout.SOUTH);
 
-            gbc.gridy = 2;
-            gbc.weighty = 0;
-            add(panelBotones, gbc);
+            centro.add(tablaCard, BorderLayout.CENTER);
+            add(centro, BorderLayout.CENTER);
 
             btnCancelar.addActionListener(e -> cancelarReserva());
             btnEditar.addActionListener(e -> editarReserva());
 
-            // 2. Cargamos los números reales de la base de datos al iniciar
             actualizarEstadisticas();
         }
 
-        // Método auxiliar para no repetir código visual
         private JLabel crearLabelNumero() {
             JLabel lbl = new JLabel("0");
-            lbl.setForeground(Color.WHITE);
-            lbl.setFont(new Font("Arial", Font.BOLD, 28));
-            lbl.setHorizontalAlignment(SwingConstants.RIGHT);
+            lbl.setForeground(EstilosApp.color("texto.principal", "#181C22"));
+            lbl.setFont(EstilosApp.fuente("fuente.total", "Georgia,BOLD,30"));
             return lbl;
         }
 
-        // Método modificado para recibir el JLabel
-        private JPanel crearTarjeta(String titulo, JLabel lblValor, Color color) {
-            JPanel card = new JPanel(new BorderLayout());
-            card.setBackground(color);
-            card.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
-            card.setPreferredSize(new Dimension(200, 100));
+        private JPanel crearTarjeta(String titulo, JLabel lblValor, Color acento) {
+            Color superficie = EstilosApp.color("bg.superficie", "#FFFFFF");
+            Color borde = EstilosApp.color("borde", "#E0DBD1");
+            JPanel card = EstilosApp.crearCard(superficie, borde, acento, 18, 20);
+            card.setLayout(new BorderLayout(0, 8));
             JLabel lblTitulo = new JLabel(titulo);
-            lblTitulo.setForeground(Color.WHITE);
-            lblTitulo.setFont(new Font("Arial", Font.PLAIN, 14));
+            lblTitulo.setForeground(EstilosApp.color("texto.secundario", "#6B7280"));
+            lblTitulo.setFont(EstilosApp.fuente("fuente.ui.bold", "Segoe UI,BOLD,11"));
             card.add(lblTitulo, BorderLayout.NORTH);
             card.add(lblValor, BorderLayout.CENTER);
             return card;
         }
 
-        // 3. El método mágico que busca los datos frescos y los pone en las tarjetas
         private void actualizarEstadisticas() {
             ReservaDAO reservaDAO = new ReservaDAO();
             HabitacionDAO habDAO = new HabitacionDAO();
-            long activas = reservaDAO.contarReservasActivas(); 
-            long ocupadas = reservaDAO.contarHabitacionesOcupadas(); 
-            long totales = habDAO.contarTotalHabitaciones(); 
+
+            List<Reserva> todas = reservaDAO.listarTodas();
+            long activas = 0;
+            for (Reserva r : todas) {
+                if (r.getEstado() != null && "activa".equalsIgnoreCase(r.getEstado())) {
+                    activas++;
+                }
+            }
+            long daoActivas = reservaDAO.contarReservasActivas();
+            if (daoActivas > 0) {
+                activas = daoActivas;
+            }
+
+            List<Integer> ocupadasHoy = reservaDAO.getHabitacionesOcupadasHoy();
+            long ocupadas = (ocupadasHoy != null && !ocupadasHoy.isEmpty())
+                ? ocupadasHoy.size()
+                : reservaDAO.contarHabitacionesOcupadas();
+
+            long disponibles = habDAO.contarDisponiblesHoy();
 
             lblActivas.setText(String.valueOf(activas));
             lblOcupadas.setText(String.valueOf(ocupadas));
-            lblDisponibles.setText(String.valueOf(totales - ocupadas));
+            lblDisponibles.setText(String.valueOf(disponibles));
         }
 
         private JScrollPane crearTablaProximasReservas() {
-            String[] columnas = {"ID", "Cliente", "Habitación", "Ingreso", "Salida", "Estado"};
+            String[] columnas = {"ID", "Cliente", "Habitacion", "Ingreso", "Salida", "Estado"};
             Object[][] datos = obtenerDatosReservas();
-            javax.swing.table.DefaultTableModel modelo = new javax.swing.table.DefaultTableModel(datos, columnas) {
+            DefaultTableModel modelo = new DefaultTableModel(datos, columnas) {
                 @Override
                 public boolean isCellEditable(int row, int column) {
                     return false;
                 }
             };
             tablaInicio = new JTable(modelo);
-            tablaInicio.setFillsViewportHeight(true);
-            tablaInicio.setRowHeight(30);
+            estilizarTabla(tablaInicio);
             JScrollPane scroll = new JScrollPane(tablaInicio);
-            scroll.setBorder(BorderFactory.createTitledBorder("Próximas reservas"));
+            scroll.setBorder(new LineBorder(EstilosApp.color("borde", "#E0DBD1"), 1));
             return scroll;
         }
 
         private Object[][] obtenerDatosReservas() {
             ReservaDAO dao = new ReservaDAO();
-            java.util.List<Reserva> todas = dao.listarTodas();
-            java.util.List<Reserva> activas = new java.util.ArrayList<>();
+            List<Reserva> todas = dao.listarTodas();
+            List<Reserva> activas = new ArrayList<>();
             for (Reserva r : todas) {
-                if ("activa".equalsIgnoreCase(r.getEstado())) {
+                if (r.getEstado() != null && "activa".equalsIgnoreCase(r.getEstado())) {
                     activas.add(r);
                 }
             }
             Object[][] data = new Object[activas.size()][6];
             for (int i = 0; i < activas.size(); i++) {
                 Reserva r = activas.get(i);
+                String cliente = (r.getCliente() != null)
+                    ? r.getCliente().getNombre() + " " + r.getCliente().getApellido()
+                    : "-";
+                String hab = (r.getHabitacion() != null)
+                    ? String.valueOf(r.getHabitacion().getNumero())
+                    : "-";
                 data[i][0] = r.getIdReserva();
-                data[i][1] = r.getCliente().getNombre() + " " + r.getCliente().getApellido();
-                data[i][2] = r.getHabitacion().getNumero();
+                data[i][1] = cliente;
+                data[i][2] = hab;
                 data[i][3] = r.getFechaIngreso();
                 data[i][4] = r.getFechaSalida();
                 data[i][5] = r.getEstado();
@@ -279,17 +469,21 @@ public class MainFrame extends JFrame {
         private void cancelarReserva() {
             int filaSeleccionada = tablaInicio.getSelectedRow();
             if (filaSeleccionada == -1) {
-                JOptionPane.showMessageDialog(this, "Por favor, seleccioná una reserva de la tabla primero.");
+                JOptionPane.showMessageDialog(this, "Selecciona una reserva de la tabla primero.");
                 return;
             }
             int idReserva = (int) tablaInicio.getValueAt(filaSeleccionada, 0);
             ReservaDAO dao = new ReservaDAO();
-            int confirmacion = JOptionPane.showConfirmDialog(this, "¿Estás seguro de que querés cancelar la reserva #" + idReserva + "?", "Confirmar", JOptionPane.YES_NO_OPTION);
+            int confirmacion = JOptionPane.showConfirmDialog(
+                this,
+                "Confirmas cancelar la reserva #" + idReserva + "?",
+                "Confirmar",
+                JOptionPane.YES_NO_OPTION);
 
             if (confirmacion == JOptionPane.YES_OPTION) {
-                if (dao.cancelar(idReserva)) { 
-                    JOptionPane.showMessageDialog(this, "Reserva cancelada con éxito.");
-                    actualizarTabla(); 
+                if (dao.cancelar(idReserva)) {
+                    JOptionPane.showMessageDialog(this, "Reserva cancelada con exito.");
+                    actualizarTabla();
                 } else {
                     JOptionPane.showMessageDialog(this, "Hubo un error al cancelar la reserva.");
                 }
@@ -299,19 +493,19 @@ public class MainFrame extends JFrame {
         private void editarReserva() {
             int filaSeleccionada = tablaInicio.getSelectedRow();
             if (filaSeleccionada == -1) {
-                JOptionPane.showMessageDialog(this, "Seleccioná una reserva para editar.");
+                JOptionPane.showMessageDialog(this, "Selecciona una reserva para editar.");
                 return;
             }
             int idReserva = (int) tablaInicio.getValueAt(filaSeleccionada, 0);
             ReservaDAO dao = new ReservaDAO();
-            Reserva reservaAEditar = dao.obtenerPorId(idReserva); 
+            Reserva reservaAEditar = dao.obtenerPorId(idReserva);
 
             if (reservaAEditar != null) {
                 EditarReservaFrame ventanaEdicion = new EditarReservaFrame(reservaAEditar);
                 ventanaEdicion.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-                ventanaEdicion.addWindowListener(new java.awt.event.WindowAdapter() {
+                ventanaEdicion.addWindowListener(new WindowAdapter() {
                     @Override
-                    public void windowClosed(java.awt.event.WindowEvent windowEvent) {
+                    public void windowClosed(WindowEvent windowEvent) {
                         actualizarTabla();
                     }
                 });
@@ -320,137 +514,25 @@ public class MainFrame extends JFrame {
         }
 
         public void actualizarTabla() {
-            String[] columnas = {"ID", "Cliente", "Habitación", "Ingreso", "Salida", "Estado"};
+            String[] columnas = {"ID", "Cliente", "Habitacion", "Ingreso", "Salida", "Estado"};
             Object[][] datos = obtenerDatosReservas();
-            javax.swing.table.DefaultTableModel modelo = new javax.swing.table.DefaultTableModel(datos, columnas) {
+            DefaultTableModel modelo = new DefaultTableModel(datos, columnas) {
                 @Override
                 public boolean isCellEditable(int row, int column) {
                     return false;
                 }
             };
             tablaInicio.setModel(modelo);
-
-            // 4. EL TRUCO FINAL: Al actualizar la tabla, también actualizamos los cuadros
+            estilizarTabla(tablaInicio);
             actualizarEstadisticas();
         }
-}
-    
+    }
+
     class ReservaPanel extends JPanel {
         public ReservaPanel() {
             setLayout(new BorderLayout());
-            // Incrustar el formulario de reserva (convertido a JPanel)
+            setBackground(EstilosApp.color("bg.fondo", "#F6F4EF"));
             add(new ReservaFormPanel(), BorderLayout.CENTER);
-        }
-    }
-    
-    class HabitacionesPanel extends JPanel {
-    private JPanel gridPanel;
-    private JLabel lblEstado;
-
-    public HabitacionesPanel() {
-        setLayout(new BorderLayout(10, 10));
-        setBackground(new Color(245, 245, 245));
-        setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
-
-        // Panel superior con título y leyenda
-        JPanel topPanel = new JPanel(new BorderLayout());
-        topPanel.setBackground(new Color(245, 245, 245));
-        JLabel titulo = new JLabel("Planta de Habitaciones - Estado Actual");
-        titulo.setFont(new Font("Arial", Font.BOLD, 18));
-        topPanel.add(titulo, BorderLayout.WEST);
-
-        // Leyenda de colores
-        JPanel leyenda = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-        leyenda.setBackground(new Color(245, 245, 245));
-        leyenda.add(crearLeyenda("Disponible", new Color(46, 204, 113)));
-        leyenda.add(crearLeyenda("Ocupada", new Color(231, 76, 60)));
-        topPanel.add(leyenda, BorderLayout.EAST);
-        add(topPanel, BorderLayout.NORTH);
-
-        // Panel central con las habitaciones
-        gridPanel = new JPanel();
-        gridPanel.setLayout(new GridLayout(0, 5, 10, 10)); // 5 columnas, filas automáticas
-        gridPanel.setBackground(new Color(245, 245, 245));
-        JScrollPane scroll = new JScrollPane(gridPanel);
-        scroll.setBorder(null);
-        add(scroll, BorderLayout.CENTER);
-
-        // Cargar habitaciones
-        cargarHabitaciones();
-    }
-
-    private JPanel crearLeyenda(String texto, Color color) {
-        JPanel item = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
-        item.setBackground(new Color(245, 245, 245));
-        JLabel colorBox = new JLabel("   ");
-        colorBox.setOpaque(true);
-        colorBox.setBackground(color);
-        colorBox.setBorder(BorderFactory.createLineBorder(Color.BLACK));
-        colorBox.setPreferredSize(new Dimension(20, 20));
-        JLabel label = new JLabel(texto);
-        item.add(colorBox);
-        item.add(label);
-        return item;
-    }
-
-    public void cargarHabitaciones() {
-        gridPanel.removeAll();
-        HabitacionDAO habDao = new HabitacionDAO();
-        ReservaDAO reservaDao = new ReservaDAO();
-        List<Habitacion> habitaciones = habDao.listarTodas();
-        List<Integer> ocupadasHoy = reservaDao.getHabitacionesOcupadasHoy();
-
-        for (Habitacion h : habitaciones) {
-            boolean ocupada = ocupadasHoy.contains(h.getIdHabitacion());
-            JPanel card = crearCard(h, ocupada);
-            gridPanel.add(card);
-        }
-        gridPanel.revalidate();
-        gridPanel.repaint();
-    }
-
-    private JPanel crearCard(Habitacion h, boolean ocupada) {
-        JPanel card = new JPanel(new BorderLayout());
-        card.setBackground(ocupada ? new Color(231, 76, 60) : new Color(46, 204, 113));
-        card.setBorder(BorderFactory.createLineBorder(Color.WHITE, 3));
-        card.setPreferredSize(new Dimension(100, 100));
-
-        // Número de habitación (grande, centrado)
-        JLabel numero = new JLabel(String.valueOf(h.getNumero()));
-        numero.setFont(new Font("Arial", Font.BOLD, 28));
-        numero.setForeground(Color.WHITE);
-        numero.setHorizontalAlignment(SwingConstants.CENTER);
-        card.add(numero, BorderLayout.CENTER);
-
-        // Tipo de habitación (abajo, pequeño)
-        JLabel tipo = new JLabel(h.getTipo());
-        tipo.setFont(new Font("Arial", Font.PLAIN, 12));
-        tipo.setForeground(Color.WHITE);
-        tipo.setHorizontalAlignment(SwingConstants.CENTER);
-        card.add(tipo, BorderLayout.SOUTH);
-
-        // Tooltip con más info
-        String estadoTexto = ocupada ? "Ocupada" : "Disponible";
-        card.setToolTipText("Habitación " + h.getNumero() + " - " + h.getTipo() + " - " + estadoTexto + " ($" + h.getPrecio() + "/noche)");
-
-        // Evento de clic para mostrar detalles
-        card.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent e) {
-                JOptionPane.showMessageDialog(HabitacionesPanel.this,
-                    "Habitación " + h.getNumero() + "\nTipo: " + h.getTipo() +
-                    "\nPrecio: $" + h.getPrecio() + "\nEstado: " + estadoTexto);
-            }
-        });
-
-        return card;
-    }
-}
-    
-    // ReportesPanel (solo visible para admin)
-    class ReportesPanel extends JPanel {
-        public ReportesPanel() {
-            setLayout(new BorderLayout());
-            add(new JLabel("Reportes - En construcción"), BorderLayout.CENTER);
         }
     }
 }

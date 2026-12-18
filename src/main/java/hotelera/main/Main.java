@@ -6,7 +6,7 @@ public class Main {
     public static void main(String[] args) {
         System.out.println("Todo correcto, ejecutando :P ...");
         
-        // Lanzar la interfaz grÃ¡fica en el hilo de eventos de Swing
+        // Lanzar la interfaz grafica en el hilo de eventos de Swing
         java.awt.EventQueue.invokeLater(() -> {
             new LoginFrame().setVisible(true);
         });

@@ -31,10 +31,14 @@ public class HabitacionDAO {
     // Devuelve habitaciones que NO están ocupadas en el rango de fechas (reservas activas)
     public List<Habitacion> listarDisponibles(LocalDate ingreso, LocalDate salida) {
         List<Habitacion> disponibles = new ArrayList<>();
-        String sql = "SELECT * FROM habitaciones WHERE id_habitacion NOT IN (" +
-                     "SELECT id_habitacion FROM reservas WHERE " +
-                     "estado = 'activa' AND fecha_ingreso < ? AND fecha_salida > ?" +
-                     ")";
+        String sql = "SELECT h.* FROM habitaciones h "
+                   + "WHERE NOT EXISTS ("
+                   + "SELECT 1 FROM reservas r "
+                   + "WHERE r.id_habitacion = h.id_habitacion "
+                   + "AND r.estado = 'activa' "
+                   + "AND r.fecha_ingreso < ? "
+                   + "AND r.fecha_salida > ?"
+                   + ")";
         try (Connection conn = ConexionDB.conectar();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setDate(1, Date.valueOf(salida));
@@ -61,5 +65,23 @@ public class HabitacionDAO {
         if (rs.next()) return rs.getLong(1);
     } catch (SQLException e) { e.printStackTrace(); }
     return 0;
+    }
+
+    public long contarDisponiblesHoy() {
+        String sql = "SELECT COUNT(*) FROM habitaciones h "
+                   + "WHERE NOT EXISTS ("
+                   + "SELECT 1 FROM reservas r "
+                   + "WHERE r.id_habitacion = h.id_habitacion "
+                   + "AND r.estado = 'activa' "
+                   + "AND r.fecha_ingreso <= CURDATE() "
+                   + "AND r.fecha_salida >= CURDATE())";
+        try (Connection conn = ConexionDB.conectar();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) return rs.getLong(1);
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
     }
 }
