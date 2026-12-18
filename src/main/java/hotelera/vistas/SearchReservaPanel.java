@@ -27,6 +27,7 @@ public class SearchReservaPanel extends JPanel {
     private final ReservaDAO reservaDao = new ReservaDAO();
     private List<Reserva> resultados = new ArrayList<>();
     private Timer timerBusqueda;
+    private final JCheckBox chkMostrarCanceladas = new JCheckBox("Mostrar canceladas", false);
 
     public SearchReservaPanel() {
         setLayout(new BorderLayout(0, 18));
@@ -116,6 +117,14 @@ public class SearchReservaPanel extends JPanel {
         JButton btnLimpiar = crearBotonSecundario("Limpiar");
         btnLimpiar.addActionListener(e -> limpiarFiltros());
         fila.add(btnLimpiar, gbc);
+
+        chkMostrarCanceladas.setOpaque(false);
+        chkMostrarCanceladas.setFont(EstilosApp.fuente("fuente.ui", "Segoe UI,PLAIN,12"));
+        chkMostrarCanceladas.setForeground(texto);
+        chkMostrarCanceladas.addActionListener(e -> realizarBusqueda());
+        gbc.gridx = 7;
+        gbc.insets = new Insets(4, 8, 4, 0);
+        fila.add(chkMostrarCanceladas, gbc);
 
         card.add(fila, BorderLayout.CENTER);
         return card;
@@ -259,7 +268,7 @@ public class SearchReservaPanel extends JPanel {
     }
 
     private void cargarTodasLasReservas() {
-        resultados = reservaDao.listarTodas();
+        resultados = filtrarCanceladas(reservaDao.listarTodas());
         actualizarTabla(resultados);
     }
 
@@ -294,9 +303,22 @@ public class SearchReservaPanel extends JPanel {
             }
         }
 
-        List<Reserva> resultadosBusqueda = reservaDao.buscarCombinado(dni, nombre, habitacion);
+        List<Reserva> resultadosBusqueda = filtrarCanceladas(reservaDao.buscarCombinado(dni, nombre, habitacion));
         actualizarTabla(resultadosBusqueda);
         resultados = resultadosBusqueda;
+    }
+
+    private List<Reserva> filtrarCanceladas(List<Reserva> reservas) {
+        if (chkMostrarCanceladas.isSelected()) {
+            return reservas;
+        }
+        List<Reserva> visibles = new ArrayList<>();
+        for (Reserva reserva : reservas) {
+            if (reserva.getEstado() == null || !"cancelada".equalsIgnoreCase(reserva.getEstado())) {
+                visibles.add(reserva);
+            }
+        }
+        return visibles;
     }
 
     private void limpiarFiltros() {

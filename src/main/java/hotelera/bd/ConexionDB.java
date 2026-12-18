@@ -7,7 +7,7 @@ import java.sql.SQLException;
 public class ConexionDB {
 
     // Valores por defecto para la aplicación real (MySQL en XAMPP)
-    private static final String DEFAULT_URL = "jdbc:mysql://localhost:3306/sistema_hotel?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+    private static final String DEFAULT_URL = "jdbc:mysql://localhost:3306/sistema_hotelera?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
     private static final String DEFAULT_USER = "root";
     private static final String DEFAULT_PASSWORD = "";
 
@@ -35,14 +35,8 @@ public class ConexionDB {
         password = DEFAULT_PASSWORD;
     }
 
-    public static Connection conectar() {
-        try {
-            // DriverManager detecta automáticamente el driver JDBC (MySQL o H2) según la URL
-            Connection conn = DriverManager.getConnection(url, user, password);
-            return conn;
-        } catch (SQLException e) {
-            System.out.println("Error al conectar: " + e.getMessage());
-            return null;
-        }
+    public static Connection conectar() throws SQLException {
+        // DriverManager detecta automáticamente el driver JDBC (MySQL o H2) según la URL
+        return DriverManager.getConnection(url, user, password);
     }
 }

@@ -23,6 +23,7 @@ import java.util.List;
 public class ReportesPanel extends JPanel {
     private final String operador;
     private final JTextArea areaVistaPrevia = new JTextArea();
+    private final JCheckBox chkMostrarCanceladas = new JCheckBox("Mostrar canceladas", false);
 
     public ReportesPanel(String operador) {
         this.operador = (operador != null && !operador.isBlank()) ? operador : "admin";
@@ -63,14 +64,25 @@ public class ReportesPanel extends JPanel {
         acciones.setBackground(fondo);
 
         JButton btnRefrescar = crearBoton("Actualizar", superficie, texto, borde);
+        JButton btnLimpiar = crearBoton("Limpiar reporte", superficie, texto, borde);
         JButton btnTxt = crearBoton("Exportar .TXT", superficie, texto, oro);
         JButton btnPdf = crearBoton("Exportar .PDF", oscuro, Color.WHITE, oro);
 
         btnRefrescar.addActionListener(e -> refrescarResumen());
+        btnLimpiar.addActionListener(e -> {
+            areaVistaPrevia.setText("");
+            areaVistaPrevia.setCaretPosition(0);
+        });
         btnTxt.addActionListener(e -> exportarTxt());
         btnPdf.addActionListener(e -> exportarPdf());
 
+        chkMostrarCanceladas.setOpaque(false);
+        chkMostrarCanceladas.setFont(EstilosApp.fuente("fuente.ui", "Segoe UI,PLAIN,12"));
+        chkMostrarCanceladas.setForeground(texto);
+        chkMostrarCanceladas.addActionListener(e -> refrescarResumen());
         acciones.add(btnRefrescar);
+        acciones.add(btnLimpiar);
+        acciones.add(chkMostrarCanceladas);
         acciones.add(btnTxt);
         acciones.add(btnPdf);
         header.add(acciones, BorderLayout.EAST);
@@ -104,7 +116,10 @@ public class ReportesPanel extends JPanel {
         ReservaDAO reservaDAO = new ReservaDAO();
         HabitacionDAO habDAO = new HabitacionDAO();
 
-        List<Reserva> reservas = reservaDAO.listarTodas();
+        List<Reserva> reservas = new ArrayList<>(reservaDAO.listarTodas());
+        if (!chkMostrarCanceladas.isSelected()) {
+            reservas.removeIf(r -> r.getEstado() != null && "cancelada".equalsIgnoreCase(r.getEstado()));
+        }
         long activas = 0;
         for (Reserva r : reservas) {
             if (r.getEstado() != null && "activa".equalsIgnoreCase(r.getEstado())) {

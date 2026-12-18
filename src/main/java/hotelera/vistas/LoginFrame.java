@@ -1,10 +1,11 @@
 package hotelera.vistas;
 
 import hotelera.controladores.LoginController;
+import hotelera.controladores.LoginView;
 import hotelera.modelos.Usuario;   // ← IMPORTANTE
 import javax.swing.*;
 
-public class LoginFrame extends JFrame {
+public class LoginFrame extends JFrame implements LoginView {
     private JTextField txtUsuario;
     private JPasswordField txtPassword;
     private JButton btnLogin;

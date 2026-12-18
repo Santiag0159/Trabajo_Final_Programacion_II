@@ -2,19 +2,18 @@ package hotelera.controladores;
 
 import hotelera.bd.UsuarioDAO;
 import hotelera.modelos.Usuario;
-import hotelera.vistas.LoginFrame;
 
 public class LoginController {
-    private LoginFrame vista;
-    private UsuarioDAO dao;
+    private final LoginView vista;
+    private final UsuarioDAO dao;
 
     // Constructor usado por la aplicación real (crea su propio UsuarioDAO)
-    public LoginController(LoginFrame vista) {
+    public LoginController(LoginView vista) {
         this(vista, new UsuarioDAO());
     }
 
     // Constructor sobrecargado para testing: permite inyectar un mock de UsuarioDAO
-    public LoginController(LoginFrame vista, UsuarioDAO dao) {
+    public LoginController(LoginView vista, UsuarioDAO dao) {
         this.vista = vista;
         this.dao = dao;
         this.vista.getBtnLogin().addActionListener(e -> autenticar());
@@ -34,7 +33,11 @@ public class LoginController {
             vista.mostrarMensaje("Bienvenido " + u.getNombreUsuario());
             vista.abrirMainFrame(u);
         } else {
-            vista.mostrarMensaje("Usuario o contraseña incorrectos.");
+            if (dao.getUltimoError() != null) {
+                vista.mostrarMensaje("Error de conexión con la base de datos:\n" + dao.getUltimoError());
+            } else {
+                vista.mostrarMensaje("Usuario o contraseña incorrectos.");
+            }
         }
     }
 }
