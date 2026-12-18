@@ -95,30 +95,34 @@ public class ReservaDAO {
         }
     }
     
+// Mapea una fila del ResultSet a un objeto Reserva completo (con su Cliente y Habitación).
+    // Se usan nombres de columna sin prefijo de tabla (ej. "id_cliente" en vez de "c.id_cliente")
+    // para respetar el estándar JDBC y asegurar compatibilidad tanto con MySQL como con H2 en los tests.
     private Reserva mapearReserva(ResultSet rs) throws SQLException {
         Clientes cliente = new Clientes();
-        cliente.setIdCliente(rs.getInt("c.id_cliente"));
-        cliente.setNombre(rs.getString("c.nombre"));
-        cliente.setApellido(rs.getString("c.apellido"));
-        cliente.setDni(rs.getString("c.dni"));
-        cliente.setEmail(rs.getString("c.email"));
-        cliente.setTelefono(rs.getString("c.telefono"));
+        cliente.setIdCliente(rs.getInt("id_cliente"));
+        cliente.setNombre(rs.getString("nombre"));
+        cliente.setApellido(rs.getString("apellido"));
+        cliente.setDni(rs.getString("dni"));
+        cliente.setEmail(rs.getString("email"));
+        cliente.setTelefono(rs.getString("telefono"));
         
         Habitacion habitacion = new Habitacion();
-        habitacion.setIdHabitacion(rs.getInt("h.id_habitacion"));
-        habitacion.setNumero(rs.getInt("h.numero"));
-        habitacion.setTipo(rs.getString("h.tipo"));
-        habitacion.setPrecio(rs.getDouble("h.precio"));
+        habitacion.setIdHabitacion(rs.getInt("id_habitacion"));
+        habitacion.setNumero(rs.getInt("numero"));
+        habitacion.setTipo(rs.getString("tipo"));
+        habitacion.setPrecio(rs.getDouble("precio"));
         
         Reserva reserva = new Reserva();
-        reserva.setIdReserva(rs.getInt("r.id_reserva"));
+        reserva.setIdReserva(rs.getInt("id_reserva"));
         reserva.setCliente(cliente);
         reserva.setHabitacion(habitacion);
-        reserva.setFechaIngreso(rs.getDate("r.fecha_ingreso").toLocalDate());
-        reserva.setFechaSalida(rs.getDate("r.fecha_salida").toLocalDate());
-        reserva.setEstado(rs.getString("r.estado"));
+        reserva.setFechaIngreso(rs.getDate("fecha_ingreso").toLocalDate());
+        reserva.setFechaSalida(rs.getDate("fecha_salida").toLocalDate());
+        reserva.setEstado(rs.getString("estado"));
         return reserva;
     }
+
     public long contarReservasActivas() {
     String sql = "SELECT COUNT(*) FROM reservas WHERE estado = 'activa'";
     try (Connection conn = ConexionDB.conectar();

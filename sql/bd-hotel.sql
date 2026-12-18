@@ -37,6 +37,7 @@ CREATE TABLE reservas (
     id_habitacion INT,
     fecha_ingreso DATE NOT NULL,
     fecha_salida DATE,
+    estado VARCHAR(20) NOT NULL DEFAULT 'activa',
     FOREIGN KEY (id_cliente) REFERENCES clientes(id_cliente),
     FOREIGN KEY (id_habitacion) REFERENCES habitaciones(id_habitacion)
 );
