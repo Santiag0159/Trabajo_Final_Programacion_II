@@ -35,12 +35,14 @@ public class TestDatabaseHelper {
             String scriptSql = Files.readString(Path.of("sql/bd-hotel.sql"))
                     .replaceAll("/\\*[\\s\\S]*?\\*/", "");
 
-            // 4. Ejecutamos cada sentencia SQL separada por punto y coma
+            // 4. Ejecutamos cada sentencia SQL, salteando las que H2 no usa o que cargan datos fijos
             for (String sentencia : scriptSql.split(";")) {
                 String sqlLimpia = sentencia.trim();
-                // Saltamos "USE sistema_hotel" para que H2 cree las tablas en su esquema por defecto
-                // y todas las conexiones nuevas de los DAOs las encuentren automáticamente
-                if (!sqlLimpia.isEmpty() && !sqlLimpia.toUpperCase().startsWith("USE ")) {
+                String sqlMayus = sqlLimpia.toUpperCase();
+                if (!sqlLimpia.isEmpty()
+                        && !sqlMayus.startsWith("USE ")
+                        && !sqlMayus.startsWith("CREATE DATABASE")
+                        && !sqlMayus.startsWith("INSERT ")) {
                     st.execute(sqlLimpia);
                 }
             }

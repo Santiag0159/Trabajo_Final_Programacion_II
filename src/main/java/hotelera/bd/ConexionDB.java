@@ -5,7 +5,6 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class ConexionDB {
-<<<<<<< HEAD
 
     // Valores por defecto para la aplicación real (MySQL en XAMPP)
     private static final String DEFAULT_URL = "jdbc:mysql://localhost:3306/sistema_hotel?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
@@ -44,18 +43,6 @@ public class ConexionDB {
         } catch (SQLException e) {
             System.out.println("Error al conectar: " + e.getMessage());
             return null;
-=======
-    private static final String URL = "jdbc:mysql://localhost:3306/sistema_hotelera?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
-    private static final String USER = "root";
-    private static final String PASSWORD = ""; // mi contraseña
-    
-    public static Connection conectar() throws SQLException {
-        try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
-            return DriverManager.getConnection(URL, USER, PASSWORD);
-        } catch (ClassNotFoundException e) {
-            throw new SQLException("No se encontró el controlador JDBC de MySQL.", e);
->>>>>>> ecc70a1b49c1eef7085f5362dc5a3bd02a08e967
         }
     }
 }

@@ -41,9 +41,6 @@ CREATE TABLE IF NOT EXISTS reservas (
     estado VARCHAR(20) NOT NULL DEFAULT 'activa',
     FOREIGN KEY (id_cliente) REFERENCES clientes(id_cliente),
     FOREIGN KEY (id_habitacion) REFERENCES habitaciones(id_habitacion)
-<<<<<<< HEAD
-);
-=======
 );
 
 INSERT IGNORE INTO habitaciones (numero, tipo, precio) VALUES
@@ -52,4 +49,3 @@ INSERT IGNORE INTO habitaciones (numero, tipo, precio) VALUES
     (103, 'Doble', 35000),
     (104, 'Doble', 35000),
     (105, 'Suite', 50000);
->>>>>>> ecc70a1b49c1eef7085f5362dc5a3bd02a08e967

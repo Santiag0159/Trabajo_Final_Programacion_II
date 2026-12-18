@@ -104,13 +104,13 @@ public class ReservaDAOTest {
         assertTrue(ocupadasHoy.contains(habitacionPrueba.getIdHabitacion()));
     }
 
-    @Test
-    void busquedasPorDniNombreHabitacionYCombinada() {
+@Test
+    void busquedaCombinadaPorDniNombreYHabitacion() {
         crearReservaDePrueba(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 3), "activa");
 
-        assertEquals(1, reservaDAO.buscarPorDni("40111").size());
-        assertEquals(1, reservaDAO.buscarPorNombre("Martín").size());
-        assertEquals(1, reservaDAO.buscarPorHabitacion(201).size());
+        assertEquals(1, reservaDAO.buscarCombinado("40111", null, null).size());
+        assertEquals(1, reservaDAO.buscarCombinado(null, "Martín", null).size());
+        assertEquals(1, reservaDAO.buscarCombinado(null, null, 201).size());
         assertEquals(1, reservaDAO.buscarCombinado("40111", "Sosa", 201).size());
         assertEquals(0, reservaDAO.buscarCombinado("99999", null, null).size());
     }
