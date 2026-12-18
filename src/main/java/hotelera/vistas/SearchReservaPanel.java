@@ -1,6 +1,5 @@
 package hotelera.vistas;
 
-import hotelera.bd.ClienteDAO;
 import hotelera.bd.ReservaDAO;
 import hotelera.modelos.Reserva;
 
@@ -26,7 +25,6 @@ public class SearchReservaPanel extends JPanel {
     private final DefaultTableModel modelo;
     private final JTable tblResultados;
     private final ReservaDAO reservaDao = new ReservaDAO();
-    private final ClienteDAO clienteDao = new ClienteDAO();
     private List<Reserva> resultados = new ArrayList<>();
     private Timer timerBusqueda;
 

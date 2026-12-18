@@ -2,7 +2,6 @@ package hotelera.bd;
 
 import hotelera.modelos.*;
 import java.sql.*;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -158,63 +157,6 @@ public class ReservaDAO {
     }
     
     // ============ MÉTODOS DE BÚSQUEDA CON LIKE ============
-    
-    public List<Reserva> buscarPorDni(String dni) {
-        List<Reserva> list = new ArrayList<>();
-        String sql = "SELECT r.*, c.*, h.* FROM reservas r "
-                   + "JOIN clientes c ON r.id_cliente = c.id_cliente "
-                   + "JOIN habitaciones h ON r.id_habitacion = h.id_habitacion "
-                   + "WHERE c.dni LIKE ?";
-        try (Connection conn = ConexionDB.conectar();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, "%" + dni + "%");
-            ResultSet rs = ps.executeQuery();
-            while (rs.next()) {
-                list.add(mapearReserva(rs));
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return list;
-    }
-    
-    public List<Reserva> buscarPorNombre(String nombre) {
-        List<Reserva> list = new ArrayList<>();
-        String sql = "SELECT r.*, c.*, h.* FROM reservas r "
-                   + "JOIN clientes c ON r.id_cliente = c.id_cliente "
-                   + "JOIN habitaciones h ON r.id_habitacion = h.id_habitacion "
-                   + "WHERE CONCAT(c.nombre, ' ', c.apellido) LIKE ?";
-        try (Connection conn = ConexionDB.conectar();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, "%" + nombre + "%");
-            ResultSet rs = ps.executeQuery();
-            while (rs.next()) {
-                list.add(mapearReserva(rs));
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return list;
-    }
-    
-    public List<Reserva> buscarPorHabitacion(int numeroHabitacion) {
-        List<Reserva> list = new ArrayList<>();
-        String sql = "SELECT r.*, c.*, h.* FROM reservas r "
-                   + "JOIN clientes c ON r.id_cliente = c.id_cliente "
-                   + "JOIN habitaciones h ON r.id_habitacion = h.id_habitacion "
-                   + "WHERE h.numero = ?";
-        try (Connection conn = ConexionDB.conectar();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, numeroHabitacion);
-            ResultSet rs = ps.executeQuery();
-            while (rs.next()) {
-                list.add(mapearReserva(rs));
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return list;
-    }
     
     public List<Reserva> buscarCombinado(String dni, String nombre, Integer numeroHabitacion) {
         List<Reserva> list = new ArrayList<>();
