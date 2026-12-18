@@ -1,14 +1,14 @@
 package hotelera.vistas;
 
 import hotelera.controladores.LoginController;
+import hotelera.controladores.LoginView;
 import hotelera.modelos.Usuario;   // ← IMPORTANTE
 import javax.swing.*;
 
-public class LoginFrame extends JFrame {
+public class LoginFrame extends JFrame implements LoginView {
     private JTextField txtUsuario;
     private JPasswordField txtPassword;
     private JButton btnLogin;
-    private LoginController controlador;
 
     public LoginFrame() {
         setTitle("Hotelera - Login");
@@ -17,7 +17,7 @@ public class LoginFrame extends JFrame {
         setLocationRelativeTo(null);
         setResizable(false);
         iniciarComponentes();
-        controlador = new LoginController(this);
+        new LoginController(this);
     }
 
     private void iniciarComponentes() {

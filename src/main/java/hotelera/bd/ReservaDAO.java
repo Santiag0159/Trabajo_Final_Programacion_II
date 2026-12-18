@@ -2,7 +2,6 @@ package hotelera.bd;
 
 import hotelera.modelos.*;
 import java.sql.*;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -95,30 +94,34 @@ public class ReservaDAO {
         }
     }
     
+// Mapea una fila del ResultSet a un objeto Reserva completo (con su Cliente y Habitación).
+    // Se usan nombres de columna sin prefijo de tabla (ej. "id_cliente" en vez de "c.id_cliente")
+    // para respetar el estándar JDBC y asegurar compatibilidad tanto con MySQL como con H2 en los tests.
     private Reserva mapearReserva(ResultSet rs) throws SQLException {
         Clientes cliente = new Clientes();
-        cliente.setIdCliente(rs.getInt("c.id_cliente"));
-        cliente.setNombre(rs.getString("c.nombre"));
-        cliente.setApellido(rs.getString("c.apellido"));
-        cliente.setDni(rs.getString("c.dni"));
-        cliente.setEmail(rs.getString("c.email"));
-        cliente.setTelefono(rs.getString("c.telefono"));
+        cliente.setIdCliente(rs.getInt("id_cliente"));
+        cliente.setNombre(rs.getString("nombre"));
+        cliente.setApellido(rs.getString("apellido"));
+        cliente.setDni(rs.getString("dni"));
+        cliente.setEmail(rs.getString("email"));
+        cliente.setTelefono(rs.getString("telefono"));
         
         Habitacion habitacion = new Habitacion();
-        habitacion.setIdHabitacion(rs.getInt("h.id_habitacion"));
-        habitacion.setNumero(rs.getInt("h.numero"));
-        habitacion.setTipo(rs.getString("h.tipo"));
-        habitacion.setPrecio(rs.getDouble("h.precio"));
+        habitacion.setIdHabitacion(rs.getInt("id_habitacion"));
+        habitacion.setNumero(rs.getInt("numero"));
+        habitacion.setTipo(rs.getString("tipo"));
+        habitacion.setPrecio(rs.getDouble("precio"));
         
         Reserva reserva = new Reserva();
-        reserva.setIdReserva(rs.getInt("r.id_reserva"));
+        reserva.setIdReserva(rs.getInt("id_reserva"));
         reserva.setCliente(cliente);
         reserva.setHabitacion(habitacion);
-        reserva.setFechaIngreso(rs.getDate("r.fecha_ingreso").toLocalDate());
-        reserva.setFechaSalida(rs.getDate("r.fecha_salida").toLocalDate());
-        reserva.setEstado(rs.getString("r.estado"));
+        reserva.setFechaIngreso(rs.getDate("fecha_ingreso").toLocalDate());
+        reserva.setFechaSalida(rs.getDate("fecha_salida").toLocalDate());
+        reserva.setEstado(rs.getString("estado"));
         return reserva;
     }
+
     public long contarReservasActivas() {
     String sql = "SELECT COUNT(*) FROM reservas WHERE estado = 'activa'";
     try (Connection conn = ConexionDB.conectar();
@@ -131,7 +134,10 @@ public class ReservaDAO {
 
 
     public long contarHabitacionesOcupadas() {
-    String sql = "SELECT COUNT(DISTINCT id_habitacion) FROM reservas WHERE estado = 'activa'";
+    String sql = "SELECT COUNT(DISTINCT id_habitacion) FROM reservas "
+               + "WHERE estado = 'activa' "
+               + "AND fecha_ingreso <= CURDATE() "
+               + "AND fecha_salida >= CURDATE()";
     try (Connection conn = ConexionDB.conectar();
          PreparedStatement ps = conn.prepareStatement(sql)) {
         ResultSet rs = ps.executeQuery();
@@ -155,63 +161,6 @@ public class ReservaDAO {
     }
     
     // ============ MÉTODOS DE BÚSQUEDA CON LIKE ============
-    
-    public List<Reserva> buscarPorDni(String dni) {
-        List<Reserva> list = new ArrayList<>();
-        String sql = "SELECT r.*, c.*, h.* FROM reservas r "
-                   + "JOIN clientes c ON r.id_cliente = c.id_cliente "
-                   + "JOIN habitaciones h ON r.id_habitacion = h.id_habitacion "
-                   + "WHERE c.dni LIKE ?";
-        try (Connection conn = ConexionDB.conectar();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, "%" + dni + "%");
-            ResultSet rs = ps.executeQuery();
-            while (rs.next()) {
-                list.add(mapearReserva(rs));
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return list;
-    }
-    
-    public List<Reserva> buscarPorNombre(String nombre) {
-        List<Reserva> list = new ArrayList<>();
-        String sql = "SELECT r.*, c.*, h.* FROM reservas r "
-                   + "JOIN clientes c ON r.id_cliente = c.id_cliente "
-                   + "JOIN habitaciones h ON r.id_habitacion = h.id_habitacion "
-                   + "WHERE CONCAT(c.nombre, ' ', c.apellido) LIKE ?";
-        try (Connection conn = ConexionDB.conectar();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, "%" + nombre + "%");
-            ResultSet rs = ps.executeQuery();
-            while (rs.next()) {
-                list.add(mapearReserva(rs));
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return list;
-    }
-    
-    public List<Reserva> buscarPorHabitacion(int numeroHabitacion) {
-        List<Reserva> list = new ArrayList<>();
-        String sql = "SELECT r.*, c.*, h.* FROM reservas r "
-                   + "JOIN clientes c ON r.id_cliente = c.id_cliente "
-                   + "JOIN habitaciones h ON r.id_habitacion = h.id_habitacion "
-                   + "WHERE h.numero = ?";
-        try (Connection conn = ConexionDB.conectar();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, numeroHabitacion);
-            ResultSet rs = ps.executeQuery();
-            while (rs.next()) {
-                list.add(mapearReserva(rs));
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return list;
-    }
     
     public List<Reserva> buscarCombinado(String dni, String nombre, Integer numeroHabitacion) {
         List<Reserva> list = new ArrayList<>();

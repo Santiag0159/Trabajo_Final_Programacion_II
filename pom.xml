@@ -7,11 +7,13 @@
     <artifactId>Gestion_Reservas_Hotele</artifactId>
     <version>1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
+
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.source>11</maven.compiler.source>
-        <maven.compiler.target>11</maven.compiler.target>
+        <maven.compiler.source>23</maven.compiler.source>
+        <maven.compiler.target>23</maven.compiler.target>
     </properties>
+
     <dependencies>
         <!-- MySQL Connector/J -->
         <dependency>
@@ -19,22 +21,104 @@
             <artifactId>mysql-connector-java</artifactId>
             <version>8.0.33</version>
         </dependency>
+
         <!-- JCalendar para selección de fechas -->
         <dependency>
             <groupId>com.toedter</groupId>
             <artifactId>jcalendar</artifactId>
             <version>1.4</version>
         </dependency>
+
+        <!-- =============================================================== -->
+        <!-- DEPENDENCIAS DE TESTING (solo se usan al correr pruebas,        -->
+        <!-- scope=test hace que no se incluyan en el programa final)        -->
+        <!-- =============================================================== -->
+
+        <!-- JUnit 5: framework principal para escribir y ejecutar los @Test -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.11.3</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Mockito: permite crear objetos simulados (@Mock) de DAOs y JOptionPane -->
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <version>5.25.0</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-junit-jupiter</artifactId>
+            <version>5.25.0</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- H2 Database: base de datos en memoria RAM (compatible con MySQL)
+             para testear los DAOs sin depender de XAMPP ni alterar datos reales -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <version>2.3.232</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
+
     <build>
         <plugins>
+            <!-- Compilador de Java (actualizado para soportar Java 23 sin errores) -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.8.1</version>
+                <version>3.13.0</version>
                 <configuration>
-                    <source>11</source>
-                    <target>11</target>
+                    <source>23</source>
+                    <target>23</target>
+                </configuration>
+            </plugin>
+
+            <!-- Surefire: plugin de Maven encargado de descubrir y ejecutar los tests de JUnit 5 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.1</version>
+                <configuration>
+                    <argLine>@{argLine} -Dnet.bytebuddy.experimental=true</argLine>
+                </configuration>
+            </plugin>
+
+            <!-- JaCoCo: mide qué porcentaje del código cubren los tests y genera
+                 un reporte visual en target/site/jacoco/index.html -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.12</version>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <!-- Excluimos las pantallas Swing y Main para medir cobertura
+                         solo sobre la lógica de negocio, modelos y acceso a datos -->
+                    <excludes>
+                        <exclude>hotelera/vistas/**</exclude>
+                        <exclude>hotelera/views/**</exclude>
+                        <exclude>hotelera/main/Main.class</exclude>
+                        <exclude>hotelera/main/Conexion.class</exclude>
+                    </excludes>
                 </configuration>
             </plugin>
         </plugins>
